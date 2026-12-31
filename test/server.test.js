@@ -74,3 +74,27 @@ test('one person with nine computer players finishes a whole game', async () => 
   assert.equal(a.s.game.phase, 'over'); assert.equal(Object.keys(a.s.game.revealed).length, 10);
   a.ws.close();
 });
+
+test('voice: private introductions, sound only to the right people, spoofing refused', async () => {
+  const [a, b, c, out] = await Promise.all([client(), client(), client(), client()]);
+  for (const x of [a, b, c, out]) { x.sound = []; x.calls = []; x.ws.removeAllListeners('message'); x.ws.on('message', (d, bin) => { if (bin) { x.sound.push(d); return; } const m = JSON.parse(d); if (m.t === 'state') x.s = m; if (m.t === 'you') x.me = m; if (['rtc', 'relay', 'voiceoff'].includes(m.t)) x.calls.push(m); }); }
+  a.send({ t: 'create', name: 'A' }); await a.until((x) => x.s); const code = a.s.code;
+  b.send({ t: 'join', code, name: 'B' }); c.send({ t: 'join', code, name: 'C' }); out.send({ t: 'create', name: 'Other room' });
+  await b.until((x) => x.s); await c.until((x) => x.s); await out.until((x) => x.s);
+  for (const x of [a, b, c, out]) x.send({ t: 'voice', on: true });
+  const vo = (x) => x.s.players.find((p) => p.id === x.me.id).voice;
+  await a.until((x) => x.s.players.length === 3 && x.s.players.every((p) => p.voice)); await out.until(vo);
+  const n = Object.fromEntries(a.s.players.map((p) => [p.id, p.voice.n]));
+  a.send({ t: 'rtc', to: b.me.id, tn: n[b.me.id], d: { s: 'hello' } }); await b.until((x) => x.calls.length === 1);
+  assert.deepEqual([b.calls[0].from, b.calls[0].n, b.calls[0].d.s], [a.me.id, n[a.me.id], 'hello']);
+  a.send({ t: 'rtc', to: out.me.id, tn: vo(out).n, d: { s: 'x' } }); a.send({ t: 'relay', to: out.me.id, tn: vo(out).n }); a.send({ t: 'rtc', to: b.me.id, tn: 999999, d: {} });
+  a.ws.send(Buffer.alloc(960, 7)); a.send({ t: 'relay', to: b.me.id, tn: n[b.me.id] }); await b.until((x) => x.calls.length === 2); await a.until((x) => x.calls.length === 1);
+  assert.equal(b.sound.length, 0, 'nothing is sent before it is needed');
+  a.ws.send(Buffer.alloc(960, 7)); await b.until((x) => x.sound.length === 1);
+  assert.equal(b.sound[0].subarray(0, 5).toString('hex'), a.me.id); assert.equal(b.sound[0].length, 965);
+  a.send({ t: 'voice', on: true, muted: true }); await b.until((x) => x.s.players[0].voice.muted); a.ws.send(Buffer.alloc(960)); a.ws.send(Buffer.alloc(5000));
+  a.send({ t: 'voice', on: false }); await b.until((x) => !x.s.players[0].voice); a.ws.send(Buffer.alloc(960));
+  await new Promise((r) => setTimeout(r, 150));
+  assert.deepEqual([b.sound.length, c.sound.length, c.calls.length, out.sound.length, out.calls.length], [1, 0, 0, 0, 0]);
+  for (const x of [a, b, c, out]) x.ws.close();
+});

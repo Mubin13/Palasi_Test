@@ -66,12 +66,17 @@ function lanUrl() {
 }
 
 // ---------- what each person sees ----------
-function roomView(room, p) {
+function voices(room) {
+  const m = new Map();
+  for (const s of sockets.values()) if (s && s.room === room && s.voice) m.set(s.id, { n: s.voice.n, muted: s.voice.muted });
+  return m;
+}
+function roomView(room, p, vo) {
   const spectator = room.spectators.includes(p);
   const v = {
     t: 'state', now: Date.now(), code: room.code, host: room.host, you: p.id, spectator, gameNo: room.gameNo, tally: room.tally,
-    players: room.players.map((q) => ({ id: q.id, name: q.name, color: q.color, bot: q.bot, auto: q.auto, online: q.bot || q.online > 0 })),
-    spectators: room.spectators.map((q) => ({ id: q.id, name: q.name, online: q.online > 0 })),
+    players: room.players.map((q) => ({ id: q.id, name: q.name, color: q.color, bot: q.bot, auto: q.auto, online: q.bot || q.online > 0, voice: vo.get(q.id) })),
+    spectators: room.spectators.map((q) => ({ id: q.id, name: q.name, color: q.color, online: q.online > 0, voice: vo.get(q.id) })),
     settings: room.settings, chat: room.chat, canStart: G.checkSettings(room.players.length, room.settings),
   };
   if (room.game) {
@@ -85,10 +90,11 @@ const send = (ws, m) => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); }
 function push(room) {
   room.touched = Date.now();
   dirty = true;
+  const vo = voices(room);
   for (const [ws, s] of sockets) {
     if (!s || s.room !== room) continue;
     const p = find(room, s.id);
-    if (p) send(ws, roomView(room, p));
+    if (p) send(ws, roomView(room, p, vo));
   }
 }
 
@@ -232,6 +238,38 @@ function detach(ws) {
   push(s.room);
 }
 
+// ---------- voice chat: introduces players to each other, and carries sound when they cannot connect directly ----------
+let voiceNo = Date.now(); // never repeats, even after a restart
+const voiceSocket = (room, id, n) => { for (const [ws, s] of sockets) if (s && s.room === room && s.id === id && s.voice && s.voice.n === n) return [ws, s]; return null; };
+function voiceMessage(ws, s, m) {
+  if (m.t === 'voice') {
+    if (!m.on) s.voice = null;
+    else if (s.voice) s.voice.muted = !!m.muted;
+    else {
+      for (const [w2, o] of sockets) if (o && o !== s && o.room === s.room && o.id === s.id && o.voice) { o.voice = null; send(w2, { t: 'voiceoff' }); }
+      s.voice = { n: ++voiceNo, muted: !!m.muted, relay: new Set() };
+    }
+    push(s.room); return null;
+  }
+  const to = s.voice && voiceSocket(s.room, m.to, m.tn);
+  if (!to || to[1] === s) return null; // that person has just left
+  if (m.t === 'rtc') send(to[0], { t: 'rtc', from: s.id, n: s.voice.n, d: m.d });
+  else {
+    s.voice.relay.add(to[1].voice.n); to[1].voice.relay.add(s.voice.n);
+    send(ws, { t: 'relay', id: to[1].id, n: to[1].voice.n }); send(to[0], { t: 'relay', id: s.id, n: s.voice.n });
+  }
+  return null;
+}
+function voiceAudio(ws, raw) {
+  const s = sockets.get(ws);
+  if (!s || !s.voice || s.voice.muted || raw.length > 1200 || --ws.audio < 0) return;
+  const out = Buffer.concat([Buffer.from(s.id, 'hex'), raw]);
+  for (const [w2, o] of sockets) {
+    if (!o || o.room !== s.room || !o.voice || !s.voice.relay.has(o.voice.n)) continue;
+    if (w2.readyState === 1 && w2.bufferedAmount < 30000) w2.send(out, { binary: true }); // drop sound rather than fall behind
+  }
+}
+
 function onMessage(ws, m) {
   if (m.t === 'create') {
     const name = cleanName(m.name); if (!name) return 'needName';
@@ -251,6 +289,7 @@ function onMessage(ws, m) {
   }
   const s = sockets.get(ws); if (!s) return 'gone';
   const { room } = s; const p = find(room, s.id); if (!p) return 'gone';
+  if (m.t === 'voice' || m.t === 'rtc' || m.t === 'relay') return voiceMessage(ws, s, m);
   if (Object.hasOwn(handlers, m.t)) {
     const err = handlers[m.t](room, p, m) || null;
     if (err === 'left') { if (rooms.has(room.code)) push(room); return null; }
@@ -297,13 +336,16 @@ const server = http.createServer((req, res) => {
   });
 });
 
-const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 4096 });
+const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 16384 });
 wss.on('connection', (ws) => {
   sockets.set(ws, null);
-  ws.alive = true; ws.budget = 40;
+  ws.alive = true; ws.budget = 40; ws.calls = 400; ws.audio = 60;
   ws.on('pong', () => { ws.alive = true; });
-  ws.on('message', (raw) => {
-    if (--ws.budget < 0) { if (ws.budget < -200) ws.close(); return; }
+  ws.on('message', (raw, binary) => {
+    if (binary) { voiceAudio(ws, raw); return; }
+    const call = raw.length > 6 && raw.subarray(0, 10).toString().startsWith('{"t":"rtc"');
+    if (call ? --ws.calls < 0 : --ws.budget < 0) { if (ws.budget < -200) ws.close(); return; }
+    if (!call && raw.length > 4096) return;
     let m; try { m = JSON.parse(raw); } catch { return; }
     if (!m || typeof m !== 'object' || typeof m.t !== 'string') return;
     if (m.t === 'ping') { send(ws, { t: 'pong' }); return; }
@@ -313,7 +355,7 @@ wss.on('connection', (ws) => {
   ws.on('close', () => { detach(ws); sockets.delete(ws); });
   ws.on('error', () => {});
 });
-setInterval(() => { for (const ws of wss.clients) ws.budget = Math.min(40, ws.budget + 10); }, 1000).unref();
+setInterval(() => { for (const ws of wss.clients) { ws.budget = Math.min(40, ws.budget + 10); ws.calls = Math.min(400, ws.calls + 60); ws.audio = Math.min(60, ws.audio + 20); } }, 1000).unref();
 setInterval(() => { for (const ws of wss.clients) { if (!ws.alive) { ws.terminate(); continue; } ws.alive = false; ws.ping(); } }, 20_000).unref();
 
 // ---------- saving, so a restart does not end the game ----------

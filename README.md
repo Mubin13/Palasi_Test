@@ -1,7 +1,7 @@
 # Palashi online · পলাশী
 
 The Palashi card game (2nd edition rules) for 5 to 10 players, in any phone or computer browser.
-The server is the gamemaster: it deals, runs the night, counts votes, shuffles chapter cards, moves the
+The server is the gamemaster: it deals, tells each player their secrets, counts votes, shuffles chapter cards, moves the
 Senapati and spy markers, and decides the winner. Players install nothing.
 
 ## Play
@@ -26,6 +26,9 @@ With the game running on your computer, install `cloudflared` and run
 
 Fewer than five people? The host can add computer players.
 
+**Voice chat** needs an https address (Render or the tunnel), because browsers only allow the microphone there.
+Players connect to each other directly when their networks allow it; otherwise the sound goes through the server.
+
 ## Settings
 
 | Variable | Meaning | Default |
@@ -36,7 +39,7 @@ Fewer than five people? The host can add computer players.
 ## Files
 
 - `game.js`: all rules. `bots.js`: computer players. `server.js`: rooms, connections, clock.
-- `public/`: the app. All text, both languages, is in `public/i18n.js`. Card art is in `public/img/`.
+- `public/`: the app. Voice chat is in `voice.js`. All text, both languages, is in `public/i18n.js`. Card art is in `public/img/`.
 - `npm test`: checks every rule, plays hundreds of random games, and checks that secrets never leave the server.
 
 The card art and rules belong to the makers of Palashi. This copy is for private play with friends.

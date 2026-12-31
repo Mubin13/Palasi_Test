@@ -11,7 +11,7 @@ let S = null;            // last state from the server
 let ws = null; let lan = ''; let skew = 0; let retry = 0;
 let session = store.get('session', null); // { code, token }
 let wanted = null;       // message to send as soon as the socket opens
-const U = { sel: null, card: null, key: '', seenChat: 0, seenSecret: 0, looked: false, sheet: null, script: 0, scriptFor: 0 };
+const U = { sel: null, card: null, key: '', seenChat: 0, seenSecret: 0, looked: false, sheet: null };
 
 // ---------- helpers ----------
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -32,7 +32,8 @@ const put = (el, html) => { if (el && el._h !== html) { el._h = html; el.innerHT
 const act = (a, extra = '') => `data-a="${a}" ${extra}`;
 const send = (m) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); };
 let toastT;
-function toast(s) { const el = $('#toast'); el.textContent = s; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 3600); }
+function toast(s) { const el = $('#toast'); el.textContent = s; try { el.hidePopover(); el.showPopover(); } catch { el.removeAttribute('popover'); } el.classList.add('on'); // on top of any open sheet
+  clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 3600); }
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------- sound, voice, screen ----------
@@ -67,15 +68,19 @@ async function awake() { try { if (S && S.game && !lock && document.visibilitySt
 function connect() {
   if (ws && ws.readyState < 2) return;
   ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
-  const me = ws;
+  const me = ws; ws.binaryType = 'arraybuffer';
   ws.onopen = () => {
     retry = 0; $('#banner').hidden = true;
     if (wanted) { send(wanted); wanted = null; } else if (S && session) send({ t: 'join', ...session });
   };
   ws.onmessage = (e) => {
+    if (typeof e.data !== 'string') return Voice.onAudio(e.data);
     const m = JSON.parse(e.data);
     if (m.t === 'state') return onState(m);
-    if (m.t === 'you') { session = { code: m.code, token: m.token }; store.set('session', session); lan = m.lan || ''; history.replaceState(null, '', '/' + m.code); return; }
+    if (m.t === 'you') { session = { code: m.code, token: m.token }; store.set('session', session); lan = m.lan || ''; history.replaceState(null, '', '/' + m.code); if (V.on) Voice.apply(); return; }
+    if (m.t === 'rtc') return Voice.onRtc(m);
+    if (m.t === 'relay') return Voice.onRelay(m);
+    if (m.t === 'voiceoff') { Voice.leave(false); render(); return; }
     if (m.t === 'bye') { if (m.kicked) { toast(tt('kicked')); forget(); } home(); return; }
     if (m.t === 'err') return onError(m);
   };
@@ -86,7 +91,7 @@ function connect() {
   };
 }
 const forget = () => { session = null; store.set('session', null); };
-function home() { S = null; closeAll(); history.replaceState(null, '', '/'); render(); }
+function home() { Voice.leave(false); S = null; closeAll(); history.replaceState(null, '', '/'); render(); }
 function request(m) { wanted = m; if (ws && ws.readyState === 1) { send(m); wanted = null; } else connect(); }
 function onError(m) {
   if (m.for === 'join' && (m.key === 'noRoom' || m.key === 'gone')) {
@@ -106,14 +111,14 @@ function onState(m) {
   const key = g ? `${S.gameNo}:${g.phaseNo}` : 'lobby';
   if (key !== U.key) {
     const first = !old; U.key = key; U.sel = null; U.card = null;
-    if (g && g.phase === 'night') { U.looked = false; if (!first) U.script = 0; }
-    if (!og && g) { closeAll(); preload(); }
+    if (g && g.phase === 'night') U.looked = false;
+    if (!og && g) closeAll();
     if (!first) announce(g, og);
     if (peek.open) peek.close();
     if (g && g.phase === 'over') closeAll();
     else if (g && sheet.open && g.waiting.includes(S.you)) toast(tt('yourTurn'));
   } else if (g && og && !og.waiting.includes(S.you) && g.waiting.includes(S.you)) SFX.turn();
-  if (g && g.phase === 'night') runScript();
+  Voice.sync(); preload();
   render(); awake();
 }
 let preloaded = false;
@@ -181,7 +186,7 @@ function drawLobby() {
   const n = S.players.length; const host = isHost(); const s = S.settings; const sides = SIDE_N[Math.max(5, Math.min(10, n))];
   const eicUsed = ['raydurlabh', 'umichand', 'ghaseti'].filter((c) => s.powers[c]).length;
   const url = inviteUrl();
-  const list = S.players.map((p, i) => `<li>${avatar(p)}<span class="who"><b>${esc(p.name)}</b><small>${[p.id === S.you && t('you'), p.id === S.host && t('host'), p.bot && t('bot'), !p.online && t('offline')].filter(Boolean).join(' · ')}</small></span>
+  const list = S.players.map((p, i) => `<li><span class="face" data-voice="${p.id}">${avatar(p)}</span><span class="who"><b>${micMark(p)}${esc(p.name)}</b><small>${[p.id === S.you && t('you'), p.id === S.host && t('host'), p.bot && t('bot'), !p.online && t('offline')].filter(Boolean).join(' · ')}</small></span>
     ${host ? `<button class="ico" ${act('move', `data-id="${p.id}" data-by="-1"`)} aria-label="${t('up', { name: p.name })}" ${i ? '' : 'disabled'}>↑</button><button class="ico" ${act('move', `data-id="${p.id}" data-by="1"`)} aria-label="${t('down', { name: p.name })}" ${i < n - 1 ? '' : 'disabled'}>↓</button>${p.id !== S.you ? `<button class="ico" ${act('remove', `data-id="${p.id}"`)} aria-label="${t('removeP', { name: p.name })}">×</button>` : '<span class="ico"></span>'}` : ''}</li>`).join('');
   const power = (c) => { const on = s.powers[c]; return `<button class="power ${on ? 'on' : ''}" ${act('power', `data-c="${c}"`)} aria-pressed="${on}" ${host ? '' : 'disabled'}><img src="/img/${c}${on ? '_p' : ''}.webp" alt=""><span><b>${esc(charName(c))}</b><em class="h${CHARS[c].helps}">${t('helps_' + CHARS[c].helps)}</em><small>${esc(CHARS[c].p[lang])}</small><i>${t(on ? 'withPower' : 'noPower')}</i></span></button>`; };
   const timer = (v) => `<button ${act('timer', `data-v="${v}"`)} aria-pressed="${s.timer === v}" ${host ? '' : 'disabled'}>${v ? (v % 60 ? t('secs', { n: v }) : t('mins', { n: v / 60 })) : t('timerOff')}</button>`;
@@ -191,6 +196,7 @@ function drawLobby() {
     <section class="invite parch"><div><small>${t('roomCode')}</small><div class="bigcode" translate="no">${S.code}</div><button class="btn" ${act('share')}>${t('share')}</button></div><figure><img src="/qr?d=${encodeURIComponent(url)}" alt="${t('scan')}"><figcaption>${t('scan')}</figcaption></figure></section>
     <section><h2>${t('players')} <span>${num(n)}/${num(10)}</span></h2><p class="hint">${n < 5 ? t('needMore', { n: 5 - n }) : t('sidesLine', { n, a: sides[0], b: sides[1] })}</p><ol class="plist">${list}</ol>
       ${host ? `<div class="row wrap"><button class="btn alt" ${act('addBot')} ${n >= 10 ? 'disabled' : ''}>${t('addBot')}</button><button class="btn ghost" ${act('shuffle')}>${t('shuffleSeats')}</button></div>` : ''}<p class="hint">${t('seatHint')}</p>${S.spectators.length ? `<p class="hint">${t('watching', { names: S.spectators.map((p) => p.name).join(', ') })}</p>` : ''}</section>
+    <section><h2>${t('vc')}</h2><div class="row"><button class="btn alt" style="flex:1" ${act('mic')}>${micIcon()} ${t('vc_' + micState())}</button>${V.on ? `<button class="btn ghost" ${act('micLeave')}>${t('vc_leave')}</button>` : ''}</div><p class="hint">${t('vc_hint')}</p></section>
     <section><h2>${t('powers')}</h2><p class="hint">${t(host ? 'powersHint' : 'powersHintGuest')}</p><div class="powers">${['mohanlal', 'umichand', 'raydurlabh', 'ghaseti'].map(power).join('')}</div>
       ${n >= 5 ? `<p class="hint ${err === 'tooManyEicPowers' ? 'warn' : ''}">${t('eicSlots', { a: eicUsed, b: sides[1] - 1 })}</p>` : ''}${s.powers.ghaseti && !s.powers.mohanlal ? `<p class="hint warn">${t('ghasetiHint')}</p>` : ''}</section>
     <section><h2>${t('spyVariant')}</h2><button class="power wide ${s.spy ? 'on' : ''}" ${act('spy')} aria-pressed="${s.spy}" ${host ? '' : 'disabled'}><img src="/img/back_loyal.webp" alt=""><span><small>${t('spyHint')}</small><i>${t(s.spy ? 'on' : 'off')}</i></span></button></section>
@@ -200,22 +206,6 @@ function drawLobby() {
 }
 
 // ---------- the night ----------
-let scriptT = null;
-function runScript() {
-  const lines = nightScript(lang, S.game.settings.powers);
-  if (scriptT || U.script >= lines.length) return;
-  const step = () => {
-    if (!S || !S.game || S.game.phase !== 'night') { scriptT = null; return; }
-    const L = nightScript(lang, S.game.settings.powers);
-    if (U.script >= L.length) { scriptT = null; render(); return; }
-    say(L[U.script]); render();
-    const wait = store.get('voice', false) ? 1800 + L[U.script].length * 55 : 1900;
-    scriptT = setTimeout(() => { U.script++; step(); }, wait);
-  };
-  step();
-}
-function skipScript() { clearTimeout(scriptT); scriptT = null; U.script = 99; if ('speechSynthesis' in window) speechSynthesis.cancel(); render(); }
-
 function cardFlip(r, cls = '') {
   return `<div class="flip hold ${cls}" ${act('hold')} role="button" tabindex="0" aria-label="${t('hold')}"><div class="in"><img class="b" src="/img/back_char.webp" alt=""><img class="f" src="${cardImg(r)}" alt=""></div></div>`;
 }
@@ -234,14 +224,9 @@ function secretText(me) {
 const holdBox = (me) => `<div class="holdbox">${cardFlip(me)}<div class="under"><p class="cover"><b>${t('hold')}</b><br>${t('holdHint')}</p>${secretText(me)}</div></div>`;
 
 function drawNight() {
-  const g = S.game; const lines = nightScript(lang, g.settings.powers); const i = U.script; const done = i >= lines.length;
+  const g = S.game;
   if (!$('#nbar')) app.innerHTML = '<div class="nightscr"><div id="nbar"></div><div id="nbody"></div><footer class="dock" id="nfoot"></footer></div>';
   put($('#nbar'), topBar(t('night')));
-  if (!done) {
-    put($('#nbody'), `<div class="scroll"><p class="line" aria-live="polite">${esc(lines[i])}</p><div class="dots">${lines.map((_, k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('')}</div></div>`);
-    put($('#nfoot'), `<button class="btn ghost wide" ${act('skip')}>${t('skip')}</button>`);
-    return;
-  }
   if (!g.me) { put($('#nbody'), `<p class="center">${t('spectator')}</p>`); put($('#nfoot'), `<p>${t('readyCount', { a: g.ready.length, b: g.order.length })}</p>`); return; }
   put($('#nbody'), holdBox(g.me));
   const isReady = g.ready.includes(S.you);
@@ -249,12 +234,24 @@ function drawNight() {
 }
 
 // ---------- the table ----------
+const svg = (d) => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICON = {
+  mic: svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'),
+  off: svg('<path d="M9 9v2a3 3 0 0 0 5 2.2M15 10V6a3 3 0 0 0-5.9-.8M5 11a7 7 0 0 0 11 5.7M19 11a7 7 0 0 1-.6 2.8M12 18v3M4 3l16 17"/>'),
+  phones: svg('<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="7" rx="2"/><rect x="17" y="14" width="4" height="7" rx="2"/>'),
+  chat: svg('<path d="M4 5h16v11H11l-5 4v-4H4z"/>'),
+  menu: svg('<path d="M4 6h16M4 12h16M4 18h16"/>'),
+};
+const micMark = (p) => (p.voice ? `<span class="mm ${p.voice.muted ? 'mu' : ''}">${ICON[p.voice.muted ? 'off' : 'mic']}</span>` : '');
+const micState = () => (!V.on ? 'join' : V.muted || V.noMic ? 'unmute' : 'mute');
+const micIcon = () => ICON[{ join: 'phones', unmute: 'off', mute: 'mic' }[micState()]];
+const micButton = () => `<button class="tb ic mic-${micState()}" ${act('mic')} aria-label="${t('vc_' + micState())}" title="${t('vc_' + micState())}">${micIcon()}</button>`;
 const fresh = (list, seen) => (list || []).filter((c) => c.at > seen && c.by !== S.you).length;
 const unread = () => fresh(S.chat, U.seenChat) + (S.game && S.game.phase === 'over' ? fresh(S.secret, U.seenSecret) : 0);
 const inSecret = () => !!(U.sheet && U.sheet.secret && S.secret && S.game.phase === 'assassin');
 function topBar(title) {
   const u = unread(); const g = S.game;
-  return `<header class="bar"><h1>${title}</h1>${g.deadline ? `<span class="clock" data-deadline="${g.deadline}"></span>` : ''}<button class="tb" ${act('chat')}>${t('chat')}${u ? `<b class="badge">${num(u)}</b>` : ''}</button><button class="tb" ${act('menu')}>${t('menu')}</button></header>`;
+  return `<header class="bar"><h1>${title}</h1>${g.deadline ? `<span class="clock" data-deadline="${g.deadline}"></span>` : ''}${micButton()}<button class="tb ic" ${act('chat')} aria-label="${t('chat')}" title="${t('chat')}">${ICON.chat}${u ? `<b class="badge">${num(u)}</b>` : ''}</button><button class="tb ic" ${act('menu')} aria-label="${t('menu')}" title="${t('menu')}">${ICON.menu}</button></header>`;
 }
 function mapStrip() {
   const g = S.game; const live = g.phase === 'questResult';
@@ -297,8 +294,8 @@ function seats() {
     else if (g.phase === 'quest' && g.played.includes(id)) tok = '<img class="qt" src="/img/back_quest.webp" alt="">';
     const label = [p.name, id === g.leader && tt('seatSen'), team && tt('seatTeam'), spyNow && tt('spyBadge'), g.phase === 'vote' && g.voted.includes(id) && tt('seatVoted'), lastVote && tt(lastVote.votes[id] ? 'voteYes' : 'voteNo'), rev && charName(rev.char), !p.online && tt('offline')].filter(Boolean).join(', ');
     return `<button class="seat ${pm ? (can ? 'can' : 'cant') : ''} ${pm && pm.on(id) ? 'sel' : ''} ${wait ? 'wait' : ''} ${p.online || p.auto ? '' : 'off'} ${id === S.you ? 'me' : ''}" style="left:${(50 + 40.5 * Math.cos(a)).toFixed(2)}%;top:${(49 + 39 * Math.sin(a)).toFixed(2)}%" ${act('seat', `data-id="${id}"`)} aria-label="${esc(label)}" ${pm ? `aria-pressed="${pm.on(id)}"` : ''}>
-      <span class="face">${rev ? `<img class="rv" src="${cardImg(rev)}" alt="">` : avatar(p)}${id === g.leader ? '<img class="sen" src="/img/senapati.webp" alt="">' : ''}${spyNow ? '<img class="spy" src="/img/back_loyal.webp" alt="">' : ''}${team ? `<img class="tm" src="/img/team_${g.team.indexOf(id) % 2 ? 'gun' : 'sword'}.webp" alt="">` : ''}${tok}${note ? `<i class="note n${note}"></i>` : ''}${sug ? `<b class="sug">${num(sug)}</b>` : ''}</span>
-      <span class="nm">${esc(id === S.you ? tt('you') : p.name)}</span></button>`;
+      <span class="face" data-voice="${id}">${rev ? `<img class="rv" src="${cardImg(rev)}" alt="">` : avatar(p)}${id === g.leader ? '<img class="sen" src="/img/senapati.webp" alt="">' : ''}${spyNow ? '<img class="spy" src="/img/back_loyal.webp" alt="">' : ''}${team ? `<img class="tm" src="/img/team_${g.team.indexOf(id) % 2 ? 'gun' : 'sword'}.webp" alt="">` : ''}${tok}${note ? `<i class="note n${note}"></i>` : ''}${sug ? `<b class="sug">${num(sug)}</b>` : ''}</span>
+      <span class="nm">${micMark(p)}${esc(id === S.you ? tt('you') : p.name)}</span></button>`;
   }).join('');
 }
 function centre() {
@@ -426,7 +423,7 @@ function drawSheet() {
     put(sheet, frame(t('rules'), `<div class="rules">${RULES[lang].replace('%SIDES%', table([t('players'), ...P.map(num)], [[t('side_n'), ...P.map((p) => num(SIDE_N[p][0]))], ['EIC', ...P.map((p) => num(SIDE_N[p][1]))]])).replace('%TEAMS%', table([t('players'), ...P.map(num)], TS.map((r, i) => [chapterName(i + 1), ...r.map(num)])))}</div>`, 'parch'));
   } else if (s.kind === 'menu') {
     const sw = (k, d) => `<button class="mi" ${act('toggle', `data-k="${k}"`)} aria-pressed="${store.get(k, d)}"><span>${t(k)}${k === 'voice' ? `<small>${t('voiceHint')}</small>` : ''}</span><i>${t(store.get(k, d) ? 'on' : 'off')}</i></button>`;
-    put(sheet, frame(t('menu'), `<p class="hint">${t('roomCode')}: <b translate="no">${S.code}</b></p><button class="mi" ${act('share')}>${t('share')}</button><button class="mi" ${act('rules')}>${t('rules')}</button><button class="mi" ${act('history')}>${t('history')}</button>${sw('sound', true)}${sw('voice', false)}<button class="mi" ${act('lang')}>${t('langBtn')}</button>${isHost() && g ? `<button class="mi" ${act('ask', 'data-k="lobby"')}>${t('backLobby')}</button>` : ''}<button class="mi" ${act('leave')}>${t('leave')}</button>`));
+    put(sheet, frame(t('menu'), `<p class="hint">${t('roomCode')}: <b translate="no">${S.code}</b></p><button class="mi" ${act('share')}>${t('share')}</button><button class="mi" ${act('rules')}>${t('rules')}</button><button class="mi" ${act('history')}>${t('history')}</button>${V.on ? `<button class="mi" ${act('micLeave')}>${t('vc_leave')}</button>` : ''}${sw('sound', true)}${sw('voice', false)}<button class="mi" ${act('lang')}>${t('langBtn')}</button>${isHost() && g ? `<button class="mi" ${act('ask', 'data-k="lobby"')}>${t('backLobby')}</button>` : ''}<button class="mi" ${act('leave')}>${t('leave')}</button>`));
   } else if (s.kind === 'ask') {
     const L = s.k === 'lobby';
     put(sheet, frame(t(L ? 'backLobbySure' : 'leaveSure'), `${!L && g && g.phase !== 'over' && g.me ? `<p>${t('leaveGame')}</p>` : ''}<div class="row"><button class="btn" ${act(L ? 'lobby' : 'leaveYes')}>${t(L ? 'endGame' : 'leave')}</button><button class="btn alt" ${act('close')}>${t(L ? 'cancel' : 'stay')}</button></div>`));
@@ -436,7 +433,7 @@ function drawSheet() {
     const p = player(s.id); const v = notes()[noteKey(p.id)] || '0'; const hide = g.phase === 'questResult';
     const on = g.results.filter((r) => r.team.includes(p.id) && !(hide && r.ch === g.chapter));
     put(sheet, frame(esc(p.name), `<p>${on.length ? t('st_teams', { names: on.map((r) => `${tt('chapter', { n: ord(r.ch) })} (${r.win === 'n' ? tt('side_n') : 'EIC'})`).join(', ') }) : t('st_none')}</p>
-      ${p.id !== S.you ? `<h3>${t('note')}</h3><div class="seg">${['0', 'n', 'q', 'e'].map((k) => `<button ${act('note', `data-id="${p.id}" data-v="${k}"`)} aria-pressed="${v === k}">${k !== '0' ? `<i class="note n${k}"></i>` : ''}${t('note_' + k)}</button>`).join('')}</div><p class="hint">${t('noteHint')}</p>` : ''}
+      ${p.id !== S.you ? `<h3>${t('note')}</h3><div class="seg">${['0', 'n', 'q', 'e'].map((k) => `<button ${act('note', `data-id="${p.id}" data-v="${k}"`)} aria-pressed="${v === k}">${k !== '0' ? `<i class="note n${k}"></i>` : ''}${t('note_' + k)}</button>`).join('')}</div><p class="hint">${t('noteHint')}</p>${p.voice && V.on ? `<button class="btn alt wide" ${act('hush', `data-id="${p.id}"`)}>${t(V.quiet.has(p.id) ? 'vc_unhush' : 'vc_hush', { name: p.name })}</button>` : ''}` : ''}
       ${isHost() && !p.bot && p.id !== S.you ? `<button class="btn alt wide" ${act('auto', `data-id="${p.id}" data-on="${p.auto ? '' : 1}"`)}>${t(p.auto ? 'giveBack' : 'letBot', { name: p.name })}</button>` : ''}`));
   }
 }
@@ -468,6 +465,7 @@ function joinCode() {
   request({ t: 'join', code, name, ...(session && session.code === code ? { token: session.token } : {}) });
 }
 const ACT = {
+  mic: () => Voice.toggle(), micLeave() { Voice.leave(); if (sheet.open) sheet.close(); render(); }, hush(d) { Voice.hush(d.id); render(); },
   lang() { lang = lang === 'bn' ? 'en' : 'bn'; store.set('lang', lang); if (U.sheet && U.sheet.kind === 'chat') sheet.innerHTML = ''; render(); },
   rules: () => openSheet('rules'), menu: () => openSheet('menu'), history: () => openSheet('history'), chat: () => openSheet('chat'), eic: () => openSheet('chat', { secret: true }),
   close() { sheet.close(); if (peek.open) peek.close(); },
@@ -478,7 +476,7 @@ const ACT = {
   start: () => send({ t: 'start' }), lobby() { sheet.close(); send({ t: 'lobby' }); },
   leave: () => openSheet('ask', { k: 'leave' }), ask: (d) => openSheet('ask', { k: d.k }),
   leaveYes() { const keep = S.game && S.game.me; sheet.close(); send({ t: 'leave' }); if (!keep) forget(); },
-  skip: skipScript, ready: () => send({ t: 'ready', n: S.game.phaseNo }),
+  ready: () => send({ t: 'ready', n: S.game.phaseNo }),
   propose: () => send({ t: 'propose' }), vote: (d) => send({ t: 'vote', yes: !!d.v }), card(d) { U.card = !!d.v; render(); }, play: () => { if (U.card !== null) send({ t: 'play', success: U.card }); },
   spyGo: () => send({ t: 'spy', id: U.sel }), assGo: () => send({ t: 'assassinate', id: U.sel }),
   auto(d) { send({ t: 'auto', id: d.id, on: !!d.on }); if (sheet.open) sheet.close(); },

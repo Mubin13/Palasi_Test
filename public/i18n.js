@@ -13,10 +13,10 @@ const TEXT = {
     spyVariant: 'Spy variant', spyHint: 'After chapters 2, 3 and 4 a spy secretly checks one player’s loyalty. Best with 7 or more players.',
     timer: 'Time limit', timerOff: 'None', timerHint: 'When time runs out, the gamemaster decides.', secs: '{n}s', mins: '{n} min',
     start: 'Start the game', waitHost: 'Waiting for the host to start.', leave: 'Leave room', leaveSure: 'Leave this room?', leaveGame: 'The computer will play for you until you come back.', stay: 'Stay',
-    chapter: 'Chapter {n}', menu: 'Menu', chat: 'Chat', history: 'History', myCard: 'My card', sound: 'Sounds', voice: 'Gamemaster voice', on: 'On', off: 'Off', backLobby: 'End game and return to lobby', backLobbySure: 'End this game for everyone?', endGame: 'End game', cancel: 'Cancel', close: 'Close',
-    voiceHint: 'Turn on for one phone when you sit in the same room.', noVoice: 'This device has no voice for this language.',
+    chapter: 'Chapter {n}', menu: 'Menu', chat: 'Chat', history: 'History', myCard: 'My card', sound: 'Sounds', voice: 'Announcer', on: 'On', off: 'Off', backLobby: 'End game and return to lobby', backLobbySure: 'End this game for everyone?', endGame: 'End game', cancel: 'Cancel', close: 'Close',
+    voiceHint: 'Reads out whose turn it is and the results.', noVoice: 'This device has no voice for this language.',
     rejected: 'Rejected teams', rejectedAria: '{n} of 5 teams rejected in this chapter',
-    night: 'The night before Palashi', skip: 'Skip', hold: 'Press and hold to look', holdHint: 'Make sure nobody can see your screen.', ready: 'I’m ready', readyCount: '{a} of {b} ready', waitReady: 'Waiting for {names}', lookFirst: 'Look at your card first',
+    night: 'The night before Palashi', hold: 'Press and hold to look', holdHint: 'Make sure nobody can see your screen.', ready: 'I’m ready', readyCount: '{a} of {b} ready', waitReady: 'Waiting for {names}', lookFirst: 'Look at your card first',
     side_n: 'Nawab', side_e: 'East India Company', sideShort_e: 'EIC', youAre: 'You are {name}',
     i_eic: 'These players are EIC:', i_eicRay: 'Ray Durlabh is hidden from you.', i_mates: 'Your EIC allies:', i_matesUmi: 'Umichand is also EIC, but you don’t know who that is.', i_madanOne: 'Mir Madan is:', i_madanTwo: 'One of these is Mir Madan. The other is Ghaseti Begum:', i_alone: 'You are EIC, but you don’t know your allies and they don’t know you.', i_none: 'You know nothing yet. Watch and listen.',
     goal_n: 'Win three chapters. Always play Success.', goal_e: 'Win three chapters by betrayal, and stay hidden.',
@@ -27,6 +27,7 @@ const TEXT = {
     chapterN: 'Nawab wins chapter {n}', chapterE: 'EIC wins chapter {n}', fails: '{n} betrayal', failsMany: '{n} betrayals', failsNone: 'No betrayal', oneNotEnough: '1 betrayal, but 2 were needed',
     spyMe: 'You are the spy. Whose loyalty will you check?', spyMeHint: 'Only you will see the answer. You can tell the truth about it, or lie.', spyOther: '{name} is the spy and is choosing someone to check.', spyConfirm: 'Check {name}', spyPick: 'Choose a player', spySaw: '{by} checked {target}’s loyalty.', spyLoyal: '{name} is loyal to:', spyNext: '{name} is the next spy.', spyBadge: 'Spy', spyWas: 'was spy',
     assTitleJ: 'Find Mir Madan', assJ: 'The Nawab has won three chapters. Name Mir Madan and the EIC still wins.', assE: 'Tap the player you think is Mir Madan. Mir Jafar decides.', assN: 'The Nawab has won three chapters, but Mir Jafar has one last guess. Say nothing.', assConfirm: 'Name {name} as Mir Madan', assPick: 'Choose a player', eicTalk: 'EIC talk', eicTalkHint: 'Only the EIC can read this until the game ends.',
+    vc: 'Voice chat', vc_join: 'Join voice chat', vc_mute: 'Mute microphone', vc_unmute: 'Turn microphone on', vc_leave: 'Leave voice chat', vc_hint: 'Everyone in the room who joins can talk and listen. Use earphones to avoid echo.', vc_joined: 'You are in voice chat. Everyone who joined can hear you.', vc_nomic: 'The microphone is blocked, so you can only listen. Allow it in your browser, then tap the microphone.', vc_https: 'Voice chat only works on the online https link, not on this address.', vc_hush: 'Silence {name} for me', vc_unhush: 'Hear {name} again',
     winN: 'The Nawab wins', winE: 'The East India Company wins', r_chapters: 'The EIC won three chapters.', r_rejected: 'Five teams in a row were rejected.', r_found: 'Mir Jafar found Mir Madan: {name}.', r_missed: 'Mir Jafar named {name}, who was not Mir Madan.', everyone: 'Who was who', again: 'Play again', toLobby: 'Change settings', waitAgain: 'Waiting for the host to start another game.', tally: 'Games won: Nawab {n}, EIC {e}', chaptersT: 'Chapters',
     chatPh: 'Write a message', send: 'Send', noChat: 'No messages yet.', noHistory: 'Nothing has happened yet.', h_try: 'Team {a}', h_sen: 'Senapati: {name}', h_team: 'Team: {names}', h_yes: 'Yes: {names}', h_no: 'No: {names}', nobody: 'nobody',
     note: 'Your private note', noteHint: 'Only you can see this.', note_0: 'None', note_n: 'Trust', note_q: 'Unsure', note_e: 'Suspect', st_teams: 'Teams joined: {names}', st_none: 'Has not been on a team yet.', letBot: 'Let the computer play for {name}', giveBack: 'Give control back to {name}', away: '{name} is offline.',
@@ -46,10 +47,10 @@ const TEXT = {
     spyVariant: 'গুপ্তচর variant', spyHint: '২য়, ৩য় ও ৪র্থ অধ্যায়ের পর গুপ্তচর গোপনে একজনের আনুগত্য যাচাই করে। ৭ বা তার বেশি প্লেয়ারে বেশি জমে।',
     timer: 'সময়সীমা', timerOff: 'নেই', timerHint: 'সময় শেষ হলে গেমমাস্টার সিদ্ধান্ত নেবে।', secs: '{n} সে.', mins: '{n} মি.',
     start: 'খেলা শুরু করুন', waitHost: 'হোস্ট খেলা শুরু করার অপেক্ষায়।', leave: 'রুম ছাড়ুন', leaveSure: 'রুম ছেড়ে যাবেন?', leaveGame: 'আপনি না ফেরা পর্যন্ত কম্পিউটার আপনার হয়ে খেলবে।', stay: 'থাকুন',
-    chapter: '{n} অধ্যায়', menu: 'মেনু', chat: 'আলোচনা', history: 'ইতিহাস', myCard: 'আমার কার্ড', sound: 'শব্দ', voice: 'গেমমাস্টারের কণ্ঠ', on: 'চালু', off: 'বন্ধ', backLobby: 'খেলা শেষ করে লবিতে ফিরুন', backLobbySure: 'সবার জন্য খেলা শেষ করবেন?', endGame: 'খেলা শেষ করুন', cancel: 'বাতিল', close: 'বন্ধ করুন',
-    voiceHint: 'সবাই এক ঘরে বসলে একটি ফোনে চালু করুন।', noVoice: 'এই ডিভাইসে বাংলা কণ্ঠ নেই।',
+    chapter: '{n} অধ্যায়', menu: 'মেনু', chat: 'আলোচনা', history: 'ইতিহাস', myCard: 'আমার কার্ড', sound: 'শব্দ', voice: 'ঘোষকের কণ্ঠ', on: 'চালু', off: 'বন্ধ', backLobby: 'খেলা শেষ করে লবিতে ফিরুন', backLobbySure: 'সবার জন্য খেলা শেষ করবেন?', endGame: 'খেলা শেষ করুন', cancel: 'বাতিল', close: 'বন্ধ করুন',
+    voiceHint: 'কার পালা ও কী ফল হলো তা পড়ে শোনাবে।', noVoice: 'এই ডিভাইসে বাংলা কণ্ঠ নেই।',
     rejected: 'বাতিল দল', rejectedAria: 'এই অধ্যায়ে ৫টির মধ্যে {n}টি দল বাতিল',
-    night: 'পলাশীর আগের রাত', skip: 'বাদ দিন', hold: 'দেখতে চেপে ধরে রাখুন', holdHint: 'কেউ যেন আপনার স্ক্রিন না দেখে।', ready: 'আমি প্রস্তুত', readyCount: '{b} জনের মধ্যে {a} জন প্রস্তুত', waitReady: 'অপেক্ষা: {names}', lookFirst: 'আগে নিজের কার্ড দেখুন',
+    night: 'পলাশীর আগের রাত', hold: 'দেখতে চেপে ধরে রাখুন', holdHint: 'কেউ যেন আপনার স্ক্রিন না দেখে।', ready: 'আমি প্রস্তুত', readyCount: '{b} জনের মধ্যে {a} জন প্রস্তুত', waitReady: 'অপেক্ষা: {names}', lookFirst: 'আগে নিজের কার্ড দেখুন',
     side_n: 'নবাব পক্ষ', side_e: 'ইস্ট ইন্ডিয়া কোম্পানি', sideShort_e: 'EIC', youAre: 'আপনি {name}',
     i_eic: 'এরা EIC পক্ষের:', i_eicRay: 'রায় দুর্লভ আপনার কাছে গোপন।', i_mates: 'আপনার EIC সঙ্গী:', i_matesUmi: 'উমিচাঁদও EIC, কিন্তু সে কে তা আপনি জানেন না।', i_madanOne: 'মীর মদন হলেন:', i_madanTwo: 'এদের একজন মীর মদন, অন্যজন ঘষেটি বেগম:', i_alone: 'আপনি EIC পক্ষের, কিন্তু সঙ্গীদের চেনেন না, তারাও আপনাকে চেনে না।', i_none: 'আপনি এখনও কিছু জানেন না। দেখুন ও শুনুন।',
     goal_n: 'তিনটি অধ্যায়ে জয়ী হোন। সব সময় সফল কার্ড খেলুন।', goal_e: 'বিশ্বাসঘাতকতা করে তিনটি অধ্যায় জিতুন, তবে ধরা পড়বেন না।',
@@ -60,6 +61,7 @@ const TEXT = {
     chapterN: '{n} অধ্যায়ে নবাব পক্ষ জয়ী', chapterE: '{n} অধ্যায়ে EIC পক্ষ জয়ী', fails: '{n}টি বিশ্বাসঘাতক কার্ড', failsMany: '{n}টি বিশ্বাসঘাতক কার্ড', failsNone: 'কোনো বিশ্বাসঘাতকতা হয়নি', oneNotEnough: '১টি বিশ্বাসঘাতক কার্ড, কিন্তু ২টি লাগত',
     spyMe: 'আপনি গুপ্তচর। কার আনুগত্য যাচাই করবেন?', spyMeHint: 'উত্তর শুধু আপনিই দেখবেন। এ নিয়ে সত্য বা মিথ্যা যা খুশি বলতে পারেন।', spyOther: 'গুপ্তচর {name} একজনকে বেছে নিচ্ছেন।', spyConfirm: '{name}-কে যাচাই করুন', spyPick: 'একজন প্লেয়ার বাছুন', spySaw: '{by} গোপনে {target}-এর আনুগত্য যাচাই করেছেন।', spyLoyal: '{name} যে পক্ষের অনুগত:', spyNext: 'পরবর্তী গুপ্তচর {name}।', spyBadge: 'গুপ্তচর', spyWas: 'গুপ্তচর ছিলেন',
     assTitleJ: 'মীর মদনকে চিহ্নিত করুন', assJ: 'নবাব পক্ষ তিনটি অধ্যায় জিতেছে। মীর মদনকে চিহ্নিত করতে পারলে EIC পক্ষই জয়ী হবে।', assE: 'যাকে মীর মদন মনে হয় তার উপর চাপ দিন। সিদ্ধান্ত মীর জাফরের।', assN: 'নবাব পক্ষ তিনটি অধ্যায় জিতেছে, কিন্তু মীর জাফরের একটি শেষ সুযোগ আছে। কিছু বলবেন না।', assConfirm: '{name}-ই মীর মদন', assPick: 'একজন প্লেয়ার বাছুন', eicTalk: 'EIC আলোচনা', eicTalkHint: 'গেম শেষ হওয়া পর্যন্ত শুধু EIC পক্ষ এটি পড়তে পারবে।',
+    vc: 'ভয়েস চ্যাট', vc_join: 'ভয়েস চ্যাটে যোগ দিন', vc_mute: 'মাইক বন্ধ করুন', vc_unmute: 'মাইক চালু করুন', vc_leave: 'ভয়েস চ্যাট ছাড়ুন', vc_hint: 'রুমের যে কেউ যোগ দিয়ে কথা বলতে ও শুনতে পারবেন। প্রতিধ্বনি এড়াতে ইয়ারফোন ব্যবহার করুন।', vc_joined: 'আপনি ভয়েস চ্যাটে আছেন। যারা যোগ দিয়েছেন তারা আপনাকে শুনতে পাচ্ছেন।', vc_nomic: 'মাইক বন্ধ করা আছে, তাই শুধু শুনতে পারবেন। ব্রাউজারে মাইকের অনুমতি দিয়ে মাইক বোতামে চাপ দিন।', vc_https: 'ভয়েস চ্যাট শুধু অনলাইন https লিংকে কাজ করে, এই ঠিকানায় নয়।', vc_hush: 'আমার জন্য {name}-এর কথা বন্ধ করুন', vc_unhush: '{name}-কে আবার শুনুন',
     winN: 'নবাব পক্ষ জয়ী', winE: 'ইস্ট ইন্ডিয়া কোম্পানি জয়ী', r_chapters: 'EIC পক্ষ তিনটি অধ্যায় জিতেছে।', r_rejected: 'পরপর ৫টি দল গঠন ব্যর্থ হয়েছে।', r_found: 'মীর জাফর মীর মদনকে চিনে ফেলেছে: {name}।', r_missed: 'মীর জাফর {name}-কে চিহ্নিত করেছে, কিন্তু সে মীর মদন নয়।', everyone: 'কে কোন চরিত্রে ছিলেন', again: 'আবার খেলুন', toLobby: 'সেটিংস বদলান', waitAgain: 'হোস্ট নতুন খেলা শুরু করার অপেক্ষায়।', tally: 'গেম জয়: নবাব {n}, EIC {e}', chaptersT: 'অধ্যায়',
     chatPh: 'বার্তা লিখুন', send: 'পাঠান', noChat: 'এখনও কোনো বার্তা নেই।', noHistory: 'এখনও কিছু ঘটেনি।', h_try: 'দল {a}', h_sen: 'সেনাপতি: {name}', h_team: 'দল: {names}', h_yes: 'হ্যাঁ: {names}', h_no: 'না: {names}', nobody: 'কেউ না',
     note: 'আপনার গোপন নোট', noteHint: 'শুধু আপনিই এটি দেখতে পান।', note_0: 'নেই', note_n: 'বিশ্বস্ত', note_q: 'অনিশ্চিত', note_e: 'সন্দেহ', st_teams: 'যে দলে ছিলেন: {names}', st_none: 'এখনও কোনো দলে ছিলেন না।', letBot: '{name}-এর হয়ে কম্পিউটার খেলুক', giveBack: '{name}-কে নিয়ন্ত্রণ ফিরিয়ে দিন', away: '{name} অফলাইনে আছেন।',
@@ -82,37 +84,6 @@ const CHARS = {
   ghaseti: { en: 'Ghaseti Begum', bn: 'ঘষেটি বেগম', p: { en: 'Appears to Mohan Lal as Mir Madan.', bn: 'মোহন লালের কাছে নিজেকে মীর মদন হিসেবে প্রকাশ করবে।' }, helps: 'e' },
 };
 const ORD_BN = ['', '১ম', '২য়', '৩য়', '৪র্থ', '৫ম'];
-
-/** The gamemaster's night script from the rulebook, adjusted to the powers in play. */
-function nightScript(lang, p) {
-  const L = [];
-  const add = (en, bn) => L.push(lang === 'bn' ? bn : en);
-  add('Everyone, close your eyes and hold your fists out in front of you.', 'সকলে চোখ বন্ধ কর এবং নিজ হাত মুষ্টিবদ্ধ করে নিজের সামনে আনো।');
-  if (p.umichand) add('East India Company, except Umichand: open your eyes and see each other.', 'ইস্ট ইন্ডিয়া কোম্পানি পক্ষ, উমিচাঁদ ছাড়া - চোখ খুলো এবং একে অপরকে দেখে নাও।');
-  else add('East India Company: open your eyes and see each other.', 'ইস্ট ইন্ডিয়া কোম্পানি পক্ষ চোখ খুলো এবং একে অপরকে দেখে নাও।');
-  add('East India Company, close your eyes.', 'ইস্ট ইন্ডিয়া কোম্পানি পক্ষ চোখ বন্ধ করো।');
-  if (p.raydurlabh) add('Eyes closed. East India Company, except Ray Durlabh: raise your thumbs.', 'চোখ বন্ধ অবস্থায়, ইস্ট ইন্ডিয়া কোম্পানি পক্ষ, রায় দুর্লভ ছাড়া - বৃদ্ধা আঙ্গুল উঠাও।');
-  else add('East India Company, eyes closed: raise your thumbs.', 'ইস্ট ইন্ডিয়া কোম্পানি পক্ষ চোখ বন্ধ অবস্থায় বৃদ্ধা আঙ্গুল উঠাও।');
-  add('Mir Madan: open your eyes and see the East India Company.', 'মীর মদন, চোখ খুলো এবং ইস্ট ইন্ডিয়া কোম্পানি পক্ষের সবাইকে দেখে নাও।');
-  add('Mir Madan, close your eyes.', 'মীর মদন, চোখ বন্ধ করো।');
-  add('East India Company, lower your thumbs.', 'ইস্ট ইন্ডিয়া কোম্পানি পক্ষ বৃদ্ধা আঙ্গুল গুটিয়ে নাও।');
-  add('Everyone keeps their eyes closed and their fists out.', 'সকলের চোখ বন্ধ থাকবে এবং হাত সামনে মুষ্টিবদ্ধ অবস্থায় থাকবে।');
-  if (p.mohanlal) {
-    if (p.ghaseti) {
-      add('Mir Madan and Ghaseti Begum: raise your thumbs so Mohan Lal can see you.', 'মীর মদন ও ঘষেটি বেগম - বৃদ্ধা আঙ্গুল উঠাও যাতে মোহন লাল তোমাদের দেখে নিতে পারে।');
-      add('Mohan Lal: open your eyes and see Mir Madan and Ghaseti Begum.', 'মোহন লাল, চোখ খুলো এবং মীর মদন ও ঘষেটি বেগমকে দেখে নাও।');
-      add('Mir Madan and Ghaseti Begum, lower your thumbs.', 'মীর মদন ও ঘষেটি বেগম - বৃদ্ধা আঙ্গুল গুটিয়ে নাও।');
-    } else {
-      add('Mir Madan: raise your thumb so Mohan Lal can see you.', 'মীর মদন - বৃদ্ধা আঙ্গুল উঠাও যাতে মোহন লাল তোমাকে দেখে নিতে পারে।');
-      add('Mohan Lal: open your eyes and see Mir Madan.', 'মোহন লাল, চোখ খুলো এবং মীর মদনকে দেখে নাও।');
-      add('Mir Madan, lower your thumb.', 'মীর মদন - বৃদ্ধা আঙ্গুল গুটিয়ে নাও।');
-    }
-    add('Mohan Lal, close your eyes.', 'মোহন লাল, চোখ বন্ধ কর।');
-    add('Everyone keeps their eyes closed and their fists out.', 'সকলের চোখ বন্ধ থাকবে এবং হাত সামনে মুষ্টিবদ্ধ অবস্থায় থাকবে।');
-  }
-  add('Everyone, open your eyes.', 'সকলে চোখ খুলো।');
-  return L;
-}
 
 /** The rulebook, as HTML. */
 const RULES = {
