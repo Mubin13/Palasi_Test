@@ -39,6 +39,7 @@ function shuffle(list, rnd = crypto.randomInt) {
 const defaultSettings = () => ({
   powers: { mohanlal: false, raydurlabh: false, umichand: false, ghaseti: false },
   spy: false,
+  openVotes: false, // false: only the totals of a team vote are shown
   timer: 0,
 });
 
@@ -333,12 +334,18 @@ function view(g, id) {
   const n = size(g);
   const me = g.roles[id] || null; // null: spectator
   const over = g.phase === 'over';
+  const publicLog = (l) => {
+    if (l.k !== 'vote') return l;
+    const { votes, ...rest } = l;
+    const yes = Object.values(votes).filter(Boolean).length;
+    return { ...rest, yes, no: n - yes, ...(g.settings.openVotes ? { votes } : {}) };
+  };
   const v = {
     phase: g.phase, phaseNo: g.phaseNo, deadline: g.deadline,
     order: g.order, settings: g.settings, sides: SIDES[n],
     teamSizes: TEAM[n], need: [1, 2, 3, 4, 5].map((c) => failsNeeded(n, c)),
     chapter: g.chapter, attempt: g.attempt, leader: leaderId(g),
-    team: g.team, results: g.results, log: g.log,
+    team: g.team, results: g.results, log: g.log.map(publicLog),
     voted: Object.keys(g.votes), played: Object.keys(g.plays), ready: Object.keys(g.ready),
     waiting: waitingFor(g),
     winner: g.winner, reason: g.reason, target: g.target,

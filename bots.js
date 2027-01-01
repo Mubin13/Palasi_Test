@@ -13,8 +13,8 @@ function knowledge(g, id) {
   for (const r of g.results) {
     for (const x of r.team) score[x] += r.fails ? (r.fails / r.team.length) * 2 : -0.35;
   }
-  for (const l of g.log) {
-    if (l.k !== 'vote') continue;
+  for (const l of v.log) {
+    if (l.k !== 'vote' || !l.votes) continue; // hidden votes stay hidden from the computer too
     const r = g.results.find((q) => q.ch === l.ch);
     if (r && l.ok && r.fails) for (const x of g.order) if (l.votes[x] && !l.team.includes(x)) score[x] += 0.15;
   }
@@ -79,8 +79,8 @@ function decide(g, id) {
       const good = g.order.filter((x) => !eic.includes(x));
       const insight = {}; // who voted as if they already knew the truth?
       for (const x of good) insight[x] = Math.random() * 0.5;
-      for (const l of g.log) {
-        if (l.k !== 'vote') continue;
+      for (const l of v.log) {
+        if (l.k !== 'vote' || !l.votes) continue;
         const dirty = l.team.some((x) => eic.includes(x));
         for (const x of good) insight[x] += l.votes[x] === !dirty ? 1 : -1;
       }

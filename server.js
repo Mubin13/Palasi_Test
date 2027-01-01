@@ -149,6 +149,7 @@ const handlers = {
     const s = room.settings;
     if (m.power !== undefined) { if (!G.POWERS.includes(m.power)) return 'bad'; s.powers[m.power] = !!m.on; }
     if (m.spy !== undefined) s.spy = !!m.spy;
+    if (m.openVotes !== undefined) s.openVotes = !!m.openVotes;
     if (m.timer !== undefined) { if (!G.TIMERS.includes(m.timer)) return 'bad'; s.timer = m.timer; }
   })),
   addBot: hostOnly(lobbyOnly((room) => {
