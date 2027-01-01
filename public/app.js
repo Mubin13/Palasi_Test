@@ -188,7 +188,7 @@ function drawLobby() {
   const url = inviteUrl();
   const list = S.players.map((p, i) => `<li><span class="face" data-voice="${p.id}">${avatar(p)}</span><span class="who"><b>${micMark(p)}${esc(p.name)}</b><small>${[p.id === S.you && t('you'), p.id === S.host && t('host'), p.bot && t('bot'), !p.online && t('offline')].filter(Boolean).join(' · ')}</small></span>
     ${host ? `<button class="ico" ${act('move', `data-id="${p.id}" data-by="-1"`)} aria-label="${t('up', { name: p.name })}" ${i ? '' : 'disabled'}>↑</button><button class="ico" ${act('move', `data-id="${p.id}" data-by="1"`)} aria-label="${t('down', { name: p.name })}" ${i < n - 1 ? '' : 'disabled'}>↓</button>${p.id !== S.you ? `<button class="ico" ${act('remove', `data-id="${p.id}"`)} aria-label="${t('removeP', { name: p.name })}">×</button>` : '<span class="ico"></span>'}` : ''}</li>`).join('');
-  const power = (c) => { const on = s.powers[c]; return `<button class="power ${on ? 'on' : ''}" ${act('power', `data-c="${c}"`)} aria-pressed="${on}" ${host ? '' : 'disabled'}><img src="/img/${c}${on ? '_p' : ''}.webp" alt=""><span><b>${esc(charName(c))}</b><em class="h${CHARS[c].helps}">${t('helps_' + CHARS[c].helps)}</em><small>${esc(CHARS[c].p[lang])}</small><i>${t(on ? 'withPower' : 'noPower')}</i></span></button>`; };
+  const power = (c) => { const on = s.powers[c]; return `<button class="power ${on ? 'on' : ''}" ${act('power', `data-c="${c}"`)} aria-pressed="${on}" ${host ? '' : 'disabled'}><img src="/img/${c}${on ? '_p' : ''}.webp" alt=""><span><b>${esc(charName(c))}</b><em class="h${c === 'mohanlal' ? 'n' : 'e'}">${t(c === 'mohanlal' ? 'team_n' : 'team_e')}</em><small>${t('helps_' + CHARS[c].helps)}</small><small>${esc(CHARS[c].p[lang])}</small><i>${t(on ? 'withPower' : 'noPower')}</i></span></button>`; };
   const timer = (v) => `<button ${act('timer', `data-v="${v}"`)} aria-pressed="${s.timer === v}" ${host ? '' : 'disabled'}>${v ? (v % 60 ? t('secs', { n: v }) : t('mins', { n: v / 60 })) : t('timerOff')}</button>`;
   const err = S.canStart;
   put(app, `<div class="lobby">
@@ -200,6 +200,7 @@ function drawLobby() {
     <section><h2>${t('powers')}</h2><p class="hint">${t(host ? 'powersHint' : 'powersHintGuest')}</p><div class="powers">${['mohanlal', 'umichand', 'raydurlabh', 'ghaseti'].map(power).join('')}</div>
       ${n >= 5 ? `<p class="hint ${err === 'tooManyEicPowers' ? 'warn' : ''}">${t('eicSlots', { a: eicUsed, b: sides[1] - 1 })}</p>` : ''}${s.powers.ghaseti && !s.powers.mohanlal ? `<p class="hint warn">${t('ghasetiHint')}</p>` : ''}</section>
     <section><h2>${t('spyVariant')}</h2><button class="power wide ${s.spy ? 'on' : ''}" ${act('spy')} aria-pressed="${s.spy}" ${host ? '' : 'disabled'}><img src="/img/back_loyal.webp" alt=""><span><small>${t('spyHint')}</small><i>${t(s.spy ? 'on' : 'off')}</i></span></button></section>
+    <section><h2>${t('votes')}</h2><div class="seg">${[false, true].map((v) => `<button ${act('openVotes', `data-v="${v ? 1 : ''}"`)} aria-pressed="${!!s.openVotes === v}" ${host ? '' : 'disabled'}>${t(v ? 'votesOpen' : 'votesHidden')}</button>`).join('')}</div><p class="hint">${t(s.openVotes ? 'votesOpenHint' : 'votesHiddenHint')}</p></section>
     <section><h2>${t('timer')}</h2><div class="seg">${[0, 60, 90, 120, 180, 300].map(timer).join('')}</div><p class="hint">${t('timerHint')}</p></section>
     <button class="link" ${act('leave')}>${t('leave')}</button>
     <footer class="dock">${err && n >= 5 ? `<p class="warn">${t('e_' + err)}</p>` : ''}${host ? `<button class="btn wide" ${act('start')} ${err ? 'disabled' : ''}>${n < 5 ? t('needMore', { n: 5 - n }) : t('start')}</button>` : `<p>${t('waitHost')}</p>`}</footer></div>`);
@@ -289,10 +290,10 @@ function seats() {
     const can = pm && pm.can(id); const note = N[noteKey(id)]; const rev = g.revealed && g.revealed[id];
     const spyNow = g.spy && g.spy.holder === id; const wait = g.waiting.includes(id) && !['voteResult', 'questResult', 'spyResult'].includes(g.phase);
     let tok = '';
-    if (lastVote) tok = `<img class="vt pop" src="/img/vote_${lastVote.votes[id] ? 'yes' : 'no'}.webp" alt="">`;
+    if (lastVote) tok = lastVote.votes ? `<img class="vt pop" src="/img/vote_${lastVote.votes[id] ? 'yes' : 'no'}.webp" alt="">` : '';
     else if (g.phase === 'vote' && g.voted.includes(id)) tok = '<img class="vt" src="/img/vote_back.webp" alt="">';
     else if (g.phase === 'quest' && g.played.includes(id)) tok = '<img class="qt" src="/img/back_quest.webp" alt="">';
-    const label = [p.name, id === g.leader && tt('seatSen'), team && tt('seatTeam'), spyNow && tt('spyBadge'), g.phase === 'vote' && g.voted.includes(id) && tt('seatVoted'), lastVote && tt(lastVote.votes[id] ? 'voteYes' : 'voteNo'), rev && charName(rev.char), !p.online && tt('offline')].filter(Boolean).join(', ');
+    const label = [p.name, id === g.leader && tt('seatSen'), team && tt('seatTeam'), spyNow && tt('spyBadge'), g.phase === 'vote' && g.voted.includes(id) && tt('seatVoted'), lastVote && lastVote.votes && tt(lastVote.votes[id] ? 'voteYes' : 'voteNo'), rev && charName(rev.char), !p.online && tt('offline')].filter(Boolean).join(', ');
     return `<button class="seat ${pm ? (can ? 'can' : 'cant') : ''} ${pm && pm.on(id) ? 'sel' : ''} ${wait ? 'wait' : ''} ${p.online || p.auto ? '' : 'off'} ${id === S.you ? 'me' : ''}" style="left:${(50 + 40.5 * Math.cos(a)).toFixed(2)}%;top:${(49 + 39 * Math.sin(a)).toFixed(2)}%" ${act('seat', `data-id="${id}"`)} aria-label="${esc(label)}" ${pm ? `aria-pressed="${pm.on(id)}"` : ''}>
       <span class="face" data-voice="${id}">${rev ? `<img class="rv" src="${cardImg(rev)}" alt="">` : avatar(p)}${id === g.leader ? '<img class="sen" src="/img/senapati.webp" alt="">' : ''}${spyNow ? '<img class="spy" src="/img/back_loyal.webp" alt="">' : ''}${team ? `<img class="tm" src="/img/team_${g.team.indexOf(id) % 2 ? 'gun' : 'sword'}.webp" alt="">` : ''}${tok}${note ? `<i class="note n${note}"></i>` : ''}${sug ? `<b class="sug">${num(sug)}</b>` : ''}</span>
       <span class="nm">${micMark(p)}${esc(id === S.you ? tt('you') : p.name)}</span></button>`;
@@ -304,7 +305,7 @@ function centre() {
   switch (g.phase) {
     case 'propose': return `<div class="slots">${Array.from({ length: size }, (_, i) => `<span class="${g.team[i] ? 'on' : ''}"><img src="/img/team_${i % 2 ? 'gun' : 'sword'}.webp" alt=""></span>`).join('')}</div>`;
     case 'vote': return `<img class="coin" src="/img/vote_back.webp" alt=""><b>${num(g.voted.length)}/${num(g.order.length)}</b>`;
-    case 'voteResult': { const y = Object.values(last.votes).filter(Boolean).length; return `<div class="tally"><span><img src="/img/vote_yes.webp" alt=""><b>${num(y)}</b></span><span><img src="/img/vote_no.webp" alt=""><b>${num(g.order.length - y)}</b></span></div><strong class="${last.ok ? 'gn' : 'ge'}">${t(last.ok ? 'approved' : 'refused')}</strong>`; }
+    case 'voteResult': { const y = last.yes; return `<div class="tally"><span><img src="/img/vote_yes.webp" alt=""><b>${num(y)}</b></span><span><img src="/img/vote_no.webp" alt=""><b>${num(last.no)}</b></span></div><strong class="${last.ok ? 'gn' : 'ge'}">${t(last.ok ? 'approved' : 'refused')}</strong>`; }
     case 'quest': return `<div class="pile">${g.played.map((_, i) => `<img src="/img/back_quest.webp" style="--i:${i}" alt="">`).join('')}</div><b>${num(g.played.length)}/${num(size)}</b>`;
     case 'spy': case 'spyResult': return '<img class="loy" src="/img/back_loyal.webp" alt="">';
     case 'assassin': return '<img class="loy" src="/img/back_char.webp" alt="">';
@@ -341,7 +342,7 @@ function panel() {
       return H(t('voteTitle'), team) + warn + `<div class="choice">${b(true, 'voteYes')}${b(false, 'voteNo')}</div>` + (g.myVote !== undefined ? `<p class="hint">${t('voteChange')}</p>` : '');
     }
     case 'voteResult': {
-      const l = g.log[g.log.length - 1]; const y = Object.values(l.votes).filter(Boolean).length;
+      const l = g.log[g.log.length - 1]; const y = l.yes;
       return H(`${t(l.ok ? 'approved' : 'refused')}. ${t('voteCount', { y, n: n - y })}`, l.ok || g.attempt === 5 ? '' : t('nextSenapati', { name: nm(nextId) })) + cont();
     }
     case 'quest': {
@@ -401,7 +402,7 @@ function historyHtml() {
   let h = ''; let ch = 0;
   for (const l of g.log) {
     if (l.ch && l.ch !== ch) { ch = l.ch; h += `<h3>${chapterName(ch)}</h3>`; }
-    if (l.k === 'vote') { const f = (v) => names(Object.keys(l.votes).filter((x) => l.votes[x] === v)); h += `<div class="log ${l.ok ? 'ok' : ''}"><b>${t('h_try', { a: l.att })}: ${t(l.ok ? 'approved' : 'refused')}</b><span>${t('h_sen', { name: nm(l.leader) })}</span><span>${t('h_team', { names: names(l.team) })}</span><span>${t('h_yes', { names: f(true) })}</span><span>${t('h_no', { names: f(false) })}</span></div>`; }
+    if (l.k === 'vote') { const f = (v) => names(Object.keys(l.votes).filter((x) => l.votes[x] === v)); h += `<div class="log ${l.ok ? 'ok' : ''}"><b>${t('h_try', { a: l.att })}: ${t(l.ok ? 'approved' : 'refused')}</b><span>${t('h_sen', { name: nm(l.leader) })}</span><span>${t('h_team', { names: names(l.team) })}</span>${l.votes ? `<span>${t('h_yes', { names: f(true) })}</span><span>${t('h_no', { names: f(false) })}</span>` : `<span>${t('voteCount', { y: l.yes, n: l.no })}</span>`}</div>`; }
     if (l.k === 'quest' && !(hide && l.ch === g.chapter)) h += `<div class="log q${l.win}"><b>${t(l.win === 'n' ? 'chapterN' : 'chapterE', { n: ord(l.ch) })}</b><span>${l.fails ? t(l.fails > 1 ? 'failsMany' : 'fails', { n: l.fails }) : t('failsNone')}</span></div>`;
     if (l.k === 'spy') { const c = g.spy.checks.find((x) => x.by === l.by); h += `<div class="log"><span>${t('spySaw', { by: nm(l.by), target: nm(l.target) })}</span>${g.phase === 'over' && c.side ? `<span>${sideName(c.side)}</span>` : ''}</div>`; }
     if (l.k === 'assassin') h += `<div class="log q${l.hit ? 'e' : 'n'}"><b>${t(l.hit ? 'r_found' : 'r_missed', { name: nm(l.target) })}</b></div>`;
@@ -472,7 +473,7 @@ const ACT = {
   home() { history.replaceState(null, '', '/'); render(); },
   return: () => request({ t: 'join', ...session }), joinCode, share,
   move: (d) => send({ t: 'move', id: d.id, by: Number(d.by) }), remove: (d) => send({ t: 'remove', id: d.id }), addBot: () => send({ t: 'addBot' }), shuffle: () => send({ t: 'shuffle' }),
-  power: (d) => send({ t: 'settings', power: d.c, on: !S.settings.powers[d.c] }), spy: () => send({ t: 'settings', spy: !S.settings.spy }), timer: (d) => send({ t: 'settings', timer: Number(d.v) }),
+  power: (d) => send({ t: 'settings', power: d.c, on: !S.settings.powers[d.c] }), spy: () => send({ t: 'settings', spy: !S.settings.spy }), openVotes: (d) => send({ t: 'settings', openVotes: !!d.v }), timer: (d) => send({ t: 'settings', timer: Number(d.v) }),
   start: () => send({ t: 'start' }), lobby() { sheet.close(); send({ t: 'lobby' }); },
   leave: () => openSheet('ask', { k: 'leave' }), ask: (d) => openSheet('ask', { k: d.k }),
   leaveYes() { const keep = S.game && S.game.me; sheet.close(); send({ t: 'leave' }); if (!keep) forget(); },

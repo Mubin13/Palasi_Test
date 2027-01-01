@@ -9,7 +9,8 @@ const TEXT = {
     needMore: 'Need {n} more to start', watching: 'Watching: {names}', up: 'Move {name} up', down: 'Move {name} down', removeP: 'Remove {name}',
     sidesLine: '{n} players: {a} Nawab, {b} EIC',
     powers: 'Character powers', powersHint: 'Mir Madan and Mir Jafar are always in the game. Tap a card to add its power.', powersHintGuest: 'The host chooses these.',
-    eicSlots: 'EIC power cards: {a} of {b}', withPower: 'Power on', noPower: 'Power off', helps_n: 'Helps the Nawab', helps_e: 'Helps the EIC', ghasetiHint: 'Ghaseti Begum’s power only matters when Mohan Lal’s power is on too.',
+    eicSlots: 'EIC power cards: {a} of {b}', withPower: 'Power on', noPower: 'Power off', team_n: 'Nawab team', team_e: 'EIC team', helps_n: 'This power helps the Nawab', helps_e: 'This power helps the EIC',
+    votes: 'Team votes', votesHidden: 'Hidden', votesOpen: 'Shown', votesHiddenHint: 'Only the totals are shown. Nobody learns who voted yes or no.', votesOpenHint: 'After each vote, everyone sees who voted yes and who voted no.', ghasetiHint: 'Ghaseti Begum’s power only matters when Mohan Lal’s power is on too.',
     spyVariant: 'Spy variant', spyHint: 'After chapters 2, 3 and 4 a spy secretly checks one player’s loyalty. Best with 7 or more players.',
     timer: 'Time limit', timerOff: 'None', timerHint: 'When time runs out, the gamemaster decides.', secs: '{n}s', mins: '{n} min',
     start: 'Start the game', waitHost: 'Waiting for the host to start.', leave: 'Leave room', leaveSure: 'Leave this room?', leaveGame: 'The computer will play for you until you come back.', stay: 'Stay',
@@ -43,7 +44,8 @@ const TEXT = {
     needMore: 'শুরু করতে আরও {n} জন লাগবে', watching: 'দেখছেন: {names}', up: '{name}-কে উপরে নিন', down: '{name}-কে নিচে নিন', removeP: '{name}-কে বাদ দিন',
     sidesLine: '{n} জন প্লেয়ার: নবাব পক্ষ {a}, EIC পক্ষ {b}',
     powers: 'Character power', powersHint: 'মীর মদন ও মীর জাফর সব গেমেই থাকবে। power যোগ করতে কার্ডে চাপ দিন।', powersHintGuest: 'হোস্ট এগুলো ঠিক করবেন।',
-    eicSlots: 'EIC power কার্ড: {b}টির মধ্যে {a}টি', withPower: 'power চালু', noPower: 'power বন্ধ', helps_n: 'নবাব পক্ষের সুবিধা', helps_e: 'EIC পক্ষের সুবিধা', ghasetiHint: 'মোহন লালের power চালু থাকলেই কেবল ঘষেটি বেগমের power কাজে লাগে।',
+    eicSlots: 'EIC power কার্ড: {b}টির মধ্যে {a}টি', withPower: 'power চালু', noPower: 'power বন্ধ', team_n: 'নবাব পক্ষের চরিত্র', team_e: 'EIC পক্ষের চরিত্র', helps_n: 'এই power-এ নবাব পক্ষের সুবিধা', helps_e: 'এই power-এ EIC পক্ষের সুবিধা',
+    votes: 'দল গঠনের ভোট', votesHidden: 'গোপন', votesOpen: 'প্রকাশ্য', votesHiddenHint: 'শুধু মোট ভোট দেখা যাবে। কে হ্যাঁ বা না দিয়েছে তা কেউ জানবে না।', votesOpenHint: 'প্রতিটি ভোটের পর কে হ্যাঁ আর কে না দিয়েছে তা সবাই দেখবে।', ghasetiHint: 'মোহন লালের power চালু থাকলেই কেবল ঘষেটি বেগমের power কাজে লাগে।',
     spyVariant: 'গুপ্তচর variant', spyHint: '২য়, ৩য় ও ৪র্থ অধ্যায়ের পর গুপ্তচর গোপনে একজনের আনুগত্য যাচাই করে। ৭ বা তার বেশি প্লেয়ারে বেশি জমে।',
     timer: 'সময়সীমা', timerOff: 'নেই', timerHint: 'সময় শেষ হলে গেমমাস্টার সিদ্ধান্ত নেবে।', secs: '{n} সে.', mins: '{n} মি.',
     start: 'খেলা শুরু করুন', waitHost: 'হোস্ট খেলা শুরু করার অপেক্ষায়।', leave: 'রুম ছাড়ুন', leaveSure: 'রুম ছেড়ে যাবেন?', leaveGame: 'আপনি না ফেরা পর্যন্ত কম্পিউটার আপনার হয়ে খেলবে।', stay: 'থাকুন',
@@ -107,7 +109,7 @@ const RULES = {
 <ul><li><b>Mohan Lal</b> knows Mir Madan and can help protect him. Helps the Nawab.</li><li><b>Ray Durlabh</b> is unknown to Mir Madan. Helps the EIC.</li><li><b>Umichand</b> does not know the EIC, and the EIC does not know him. Helps the Nawab.</li><li><b>Ghaseti Begum</b> appears to Mohan Lal as Mir Madan. Helps the EIC.</li></ul>
 <h3>Spy variant</h3><p>The player on the right of the first Senapati is the first spy. Everyone knows who the spy is. Right after chapter 2, the spy chooses a player and secretly sees which side they are loyal to. The spy may say anything about it, true or false.</p>
 <p>The checked player becomes the next spy, and checks someone after chapter 3. A third spy does the same after chapter 4. <b>A spy cannot check anyone who has already been a spy.</b> Best with 7 or more players. It mostly helps the Nawab.</p>
-<h3>In this online version</h3><p>The server deals, shuffles, counts and keeps secrets. If someone leaves, the host can let the computer play for them. With a time limit on, a missing vote counts as no, and a missing chapter card counts as Success.</p>`,
+<h3>In this online version</h3><p>The server deals, shuffles, counts and keeps secrets. The host chooses whether team votes are hidden (only totals) or shown by name, as in the original rules. If someone leaves, the host can let the computer play for them. With a time limit on, a missing vote counts as no, and a missing chapter card counts as Success.</p>`,
   bn: `
 <h3>সারসংক্ষেপ</h3>
 <p>পলাশী ৫ থেকে ১০ জনের একটি Social Deduction গেম। প্লেয়াররা গোপনে দুই পক্ষে বিভক্ত: নবাব সিরাজ-উদ-দৌলা এবং ইস্ট ইন্ডিয়া কোম্পানি (EIC)। গেমটি সর্বোচ্চ পাঁচটি অধ্যায়ে চলে। নবাব পক্ষ প্রতিটি অধ্যায়ে জয়লাভ করতে চায়, আর EIC পক্ষ জিততে চায় বিশ্বাসঘাতকতার মাধ্যমে।</p>
@@ -128,5 +130,5 @@ const RULES = {
 <ul><li><b>মোহন লাল</b> মীর মদন সম্পর্কে অবগত থাকবে এবং তাকে রক্ষা করতে পারবে। নবাব পক্ষের সুবিধা।</li><li><b>রায় দুর্লভ</b> সম্পর্কে মীর মদন অবগত থাকবে না। EIC পক্ষের সুবিধা।</li><li><b>উমিচাঁদ</b> EIC পক্ষের কাউকে চেনে না, তারাও তাকে চেনে না। নবাব পক্ষের সুবিধা।</li><li><b>ঘষেটি বেগম</b> মোহন লালের কাছে নিজেকে মীর মদন হিসেবে প্রকাশ করবে। EIC পক্ষের সুবিধা।</li></ul>
 <h3>গুপ্তচর variant</h3><p>প্রথম সেনাপতির ডান পাশের জন প্রথম গুপ্তচর। গুপ্তচর কে তা সবাই জানে। ২য় অধ্যায়ের ফলাফলের পরপরই গুপ্তচর একজনকে বেছে নিয়ে গোপনে দেখবে সে কোন পক্ষের অনুগত। এ নিয়ে সে সত্য-মিথ্যা যেকোনো কিছু বলতে পারবে।</p>
 <p>যাকে যাচাই করা হলো সে-ই নতুন গুপ্তচর এবং ৩য় অধ্যায়ের শেষে আরেকজনকে যাচাই করবে। একইভাবে ৪র্থ অধ্যায়ের শেষে তৃতীয় গুপ্তচর। <b>একজন গুপ্তচর পূর্ববর্তী কোনো গুপ্তচরের আনুগত্য যাচাই করতে পারবে না।</b> ৭ বা তার বেশি প্লেয়ারে বেশি জমে। এটি মূলত নবাব পক্ষকে সাহায্য করে।</p>
-<h3>এই অনলাইন সংস্করণে</h3><p>কার্ড বণ্টন, shuffle, গণনা ও গোপনীয়তা রক্ষা সার্ভারই করে। কেউ চলে গেলে হোস্ট তার হয়ে কম্পিউটারকে খেলতে দিতে পারেন। সময়সীমা থাকলে না-দেওয়া ভোট ‘না’ এবং না-খেলা অধ্যায় কার্ড ‘সফল’ ধরা হবে।</p>`,
+<h3>এই অনলাইন সংস্করণে</h3><p>কার্ড বণ্টন, shuffle, গণনা ও গোপনীয়তা রক্ষা সার্ভারই করে। দল গঠনের ভোট গোপন থাকবে (শুধু মোট সংখ্যা) নাকি মূল নিয়মের মতো নামসহ দেখা যাবে, তা হোস্ট ঠিক করবেন। কেউ চলে গেলে হোস্ট তার হয়ে কম্পিউটারকে খেলতে দিতে পারেন। সময়সীমা থাকলে না-দেওয়া ভোট ‘না’ এবং না-খেলা অধ্যায় কার্ড ‘সফল’ ধরা হবে।</p>`,
 };
